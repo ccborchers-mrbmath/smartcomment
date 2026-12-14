@@ -156,9 +156,8 @@ export default function StudentCard() {
     setBusy(true);
     try {
       const { data: u } = await supabase.auth.getUser();
-      const path = `${u.user!.id}/${student.id}/${Date.now()}.webm`;
-      const { error: upErr } = await supabase.storage.from("audio-notes").upload(path, blob);
-      if (upErr) throw upErr;
+      // The recording is only needed for transcription; it is never played back,
+      // so it is not kept in storage. Only the transcript is saved.
       const base64 = await fileToBase64(blob);
       const { data, error } = await supabase.functions.invoke("transcribe-audio", {
         body: { audioBase64: base64, mimeType: "audio/webm" },
@@ -171,7 +170,7 @@ export default function StudentCard() {
         teacher_id: u.user!.id,
         type: "voice",
         transcript: data?.text ?? "",
-        media_path: path,
+        media_path: null,
         term: activeTerm,
       });
       if (insErr) throw insErr;
